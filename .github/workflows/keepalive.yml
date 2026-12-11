@@ -1,0 +1,23 @@
+# Supabase 무료 플랜은 7일간 활동이 없으면 프로젝트를 일시중지해요.
+# 비시즌에도 잠들지 않도록 3일마다 가볍게 한 번 조회합니다.
+# 저장소 Settings > Secrets and variables > Actions 에
+#   SUPABASE_URL (예: https://abcd.supabase.co)
+#   SUPABASE_KEY (sb_publishable_... 공개 키)
+# 두 개를 등록해 두세요.
+name: Supabase keepalive
+on:
+  schedule:
+    - cron: "17 3 */3 * *"   # 3일마다 03:17 UTC (한국 12:17)
+  workflow_dispatch: {}        # Actions 탭에서 수동 실행 가능
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/matches?select=id&limit=1" -H "apikey: $KEY")
+          echo "HTTP $code"
+          test "$code" = "200"
