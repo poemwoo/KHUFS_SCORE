@@ -7,9 +7,10 @@
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' data:; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="logo.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-/* VOICE: 토스·애플처럼 조용하고 단정한 금융앱 톤, 말투는 "~해요"
+/* VOICE: 토스나 애플처럼 조용하고 단정한 금융앱 톤, 말투는 "~해요"
    IDEA: 라커룸 화이트보드 대신 주머니 속 득점 장부
    PICTURE: 1~3위 단상 + 경기별 득점 막대
    COLOUR and TYPE: 회백 바탕, 흰 카드, 토스 블루 하나, 1위만 골드 / Pretendard 4단계
@@ -29,6 +30,9 @@ button{cursor:pointer;border:0;background:none}
 <body>
 <style>
 .app{max-width:480px;margin:0 auto;padding:20px 16px 112px}
+.brandrow{display:flex;align-items:center;gap:14px}
+.logo{width:52px;height:52px;object-fit:contain;flex:none}
+.logo-txt{font-size:15px;font-weight:700;color:var(--sub)}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:12px 4px 18px}
 .kick{font-size:14px;color:var(--sub);font-weight:600;margin:0 0 4px}
 .card{background:var(--card);border-radius:22px;padding:20px;margin-bottom:12px}
@@ -106,6 +110,7 @@ button{cursor:pointer;border:0;background:none}
 .lb .nm{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lb .nm small{font-size:14px;color:var(--mute);font-weight:500;margin-left:6px}
 .lb .nm em{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--blue);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+.lb .ds span+span{margin-left:10px}
 .lb .ds{font-size:13px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .up{color:var(--blue);font-weight:600}
 .lb .g{font-size:24px;font-weight:800;letter-spacing:-.03em;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -140,7 +145,7 @@ button{cursor:pointer;border:0;background:none}
 </style>
 
 <style>
-/* 마이 · 관리자 */
+/* 마이, 관리자 */
 .stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;padding:18px 8px}
 .stat3>div+div{border-left:1px solid var(--line)}
 .stat3 b{display:block;font-size:26px;font-weight:800;letter-spacing:-.03em}.stat3 span{font-size:13px;color:var(--sub)}
@@ -156,34 +161,20 @@ button{cursor:pointer;border:0;background:none}
 .err{color:var(--red);font-size:14px;margin:-4px 2px 12px;min-height:20px}
 </style>
 
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
-/* =====================================================================
-   ★ 설정: 아래 4줄만 내 정보로 바꾸면 끝 ★
-   SUPABASE_URL  : Supabase > Project Settings > API 의 Project URL
-   SUPABASE_KEY  : Supabase > Project Settings > API Keys 의 Publishable key
-                   (sb_publishable_ 로 시작. 공개돼도 괜찮은 키예요.
-                    sb_secret_ / service_role 키는 절대 넣지 마세요)
-   TEAM_NAME     : 화면 위에 보일 팀 이름
-   SEASON_YEAR   : 숫자(예: 2027)를 넣으면 그 해 경기만 집계, null 이면 전체 누적
-   ===================================================================== */
-const CONFIG={
-  SUPABASE_URL:'https://tjpbhofnlacvszsbrwtv.supabase.co',
-  SUPABASE_KEY:'sb_publishable_dMTZJpqF0EiQNxwAnGFInA_e2s8ASyA',
-  TEAM_NAME:'KHUFS',
-  SEASON_YEAR:null
-};
-/* ===================================================================== */
+/* 설정은 같은 폴더의 config.js 에 있어요. 이 파일은 고치지 않아도 돼요. */
+const CONFIG=Object.assign({SUPABASE_URL:'',SUPABASE_KEY:'',TEAM_NAME:'우리 FC',LOGO:'logo.png',SEASON_YEAR:null},window.FC_CONFIG||{});
 
 const KEY='fc-goals-v1';
 const S={players:[],matches:[],goals:{}};
 let me=null,pin=null,admin=false,draft=0,openMid=null,working=false,loaded=false,loadErr=null;
 try{const s=JSON.parse(sessionStorage.getItem(KEY)||'{}');me=s.me??null;pin=s.pin??null}catch(e){}
 const keep=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({me,pin}))}catch(e){}};
-const configured=!/YOUR/.test(CONFIG.SUPABASE_URL+CONFIG.SUPABASE_KEY);
+const configured=!!CONFIG.SUPABASE_URL&&!!CONFIG.SUPABASE_KEY&&!/YOUR/.test(CONFIG.SUPABASE_URL+CONFIG.SUPABASE_KEY);
 const sb=configured&&window.supabase?window.supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_KEY):null;
-const seasonLabel=CONFIG.SEASON_YEAR?`${CONFIG.SEASON_YEAR} 시즌`:'전체 누적';
 
 async function fetchAll(q){let out=[],from=0;for(;;){const{data,error}=await q().range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)return out;from+=1000}}
 async function reload(){
@@ -196,7 +187,8 @@ async function reload(){
   g.forEach(x=>{if(ids.has(String(x.match_id)))S.goals[`${x.match_id}:${x.player_no}`]=x.goals});
   loaded=true;loadErr=null;
 }
-const errMsg=e=>{const m=String(e?.message||e||'');return /fetch|network|Failed/i.test(m)?'서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요':m||'문제가 생겼어요'};
+const norm=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
+const errMsg=e=>{const m=String(e?.message||e||'').replace('등번호 또는 비밀번호','이름 또는 비밀번호');return /fetch|network|Failed/i.test(m)?'서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요':m||'문제가 생겼어요'};
 async function rpc(fn,args){const{data,error}=await sb.rpc(fn,args);if(error)throw error;if(data&&data.ok===false)throw new Error(data.msg);return data}
 async function run(fn){if(working)return;working=true;document.body.classList.add('busy');
   try{await fn()}catch(e){toast(errMsg(e))}finally{working=false;document.body.classList.remove('busy')}}
@@ -244,18 +236,18 @@ function vHome(){
       if(ties.get(p.r)>1)parts.push(`공동 ${p.r}위`);
       parts.push(`${scored(p.n)}경기에서 득점`);
       if(d)parts.push(`<span class="up">지난 경기 +${d}</span>`);
-      return row(p,parts.join(' · '),p.r===1)}).join('')}</ul>`:`<p class="empty">아직 기록된 골이 없어요</p>`;
-    if(zero.length)body+=`<div class="zh">아직 득점 없음 · ${zero.length}명</div><div class="zero">${zero.map(p=>`<span>${p.n} ${esc(p.name)}</span>`).join('')}</div>`;
+      return row(p,parts.map(x=>`<span>${x}</span>`).join(''),p.r===1)}).join('')}</ul>`:`<p class="empty">아직 기록된 골이 없어요</p>`;
+    if(zero.length)body+=`<div class="zh">아직 득점이 없는 선수 ${zero.length}명</div><div class="zero">${zero.map(p=>`<span>${p.n} ${esc(p.name)}</span>`).join('')}</div>`;
   }else if(last){
     const sc=t.map(p=>({...p,g:S.goals[`${last.id}:${p.n}`]||0})).filter(p=>p.g).sort((a,b)=>b.g-a.g||a.n-b.n);
     let r=0,prev=-1;sc.forEach((p,i)=>{if(p.g!==prev){r=i+1;prev=p.g}p.r=r});
     body=`<div class="lbh" style="grid-template-columns:1fr auto"><span style="text-align:left">${esc(fmt(last.date))} vs ${esc(last.opp)}</span>${chip(last)}</div>`+
       (sc.length?`<ul class="lb">${sc.map(p=>row(p,`시즌 누적 ${t.find(x=>x.n===p.n).g}골`,false)).join('')}</ul>`:`<p class="empty">아직 아무도 기록하지 않았어요</p>`);
   }else body=`<p class="empty">아직 치른 경기가 없어요</p>`;
-  return `<header class="top"><div><p class="kick">${esc(seasonLabel)} · ${esc(CONFIG.TEAM_NAME)}</p><h1>득점 순위</h1></div></header>
-  <section class="card hero"><div><span class="lbl">팀 총 득점</span><b class="big">${total}<small>골</small></b><span class="sub">${played.length}경기 · 경기당 ${(total/Math.max(1,played.length)).toFixed(1)}골</span></div>
+  return `<header class="top brand"><div class="brandrow">${CONFIG.LOGO?`<img class="logo" src="${esc(CONFIG.LOGO)}" alt="${esc(CONFIG.TEAM_NAME)} 로고" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'logo-txt',textContent:this.alt.replace(/ 로고$/,'')}))">`:''}<h1>득점 순위</h1></div></header>
+  <section class="card hero"><div><span class="lbl">팀 총 득점</span><b class="big">${total}<small>골</small></b><span class="sub">${played.length}경기, 경기당 평균 ${(total/Math.max(1,played.length)).toFixed(1)}골</span></div>
   <div class="spark" aria-label="최근 경기별 득점">${ms.map((m,i)=>{const g=matchGoals(m.id);return `<i class="${i===ms.length-1?'last':''}" style="height:${Math.max(8,g/mx*100)}%" title="${esc(fmt(m.date))} ${g}골"></i>`}).join('')}</div></section>
-  ${live.map(m=>`<button class="live" data-act="match" data-id="${esc(m.id)}"><i class="dot"></i><span>${esc(m.opp)}전 기록 중 · 순위가 바뀔 수 있어요</span>›</button>`).join('')}
+  ${live.map(m=>`<button class="live" data-act="match" data-id="${esc(m.id)}"><i class="dot"></i><span>${esc(m.opp)}전 기록이 아직 열려 있어요</span>›</button>`).join('')}
   <div class="seg" role="group" aria-label="보기"><button data-act="hseg" data-k="season" aria-pressed="${homeSeg==='season'}">시즌 전체</button><button data-act="hseg" data-k="last" aria-pressed="${homeSeg==='last'}">지난 경기</button></div>
   <section class="card" style="padding:0;overflow:hidden">${body}</section>`;
 }
@@ -276,9 +268,9 @@ function sheetMatch(id){
   let act='';
   if(st==='soon')act=`<p class="note">경기가 끝난 뒤(${esc(fmt(m.date))})부터 기록할 수 있어요.</p>`;
   else if(st==='lock'&&!admin)act=`<p class="note">마감된 경기예요. 수정이 필요하면 관리자에게 말해 주세요.</p>`;
-  else if(st==='open'&&me==null)act=`<p class="note">등번호와 비밀번호로 로그인하면 이 경기에 내 골을 기록할 수 있어요.</p><button class="btn" data-act="go-login">로그인하고 기록하기</button>`;
+  else if(st==='open'&&me==null)act=`<p class="note">이름과 비밀번호로 로그인하면 이 경기에 내 골을 기록할 수 있어요.</p><button class="btn" data-act="go-login">로그인하고 기록하기</button>`;
   else if(st==='open')act=`<p class="lbl" style="margin:0 0 4px 2px">${esc(player(me)?.name)} 님, 이 경기에서 몇 골 넣었나요?</p><div class="step"><button data-act="dec" aria-label="한 골 빼기">−</button><output id="draft">${draft}<small>골</small></output><button data-act="inc" aria-label="한 골 더하기">+</button></div><button class="btn" data-act="save-goal">${mine?'수정하기':'기록하기'}</button>`;
-  if(admin)act+=`<p class="sec" style="margin-top:20px">관리자 · 선수 기록 고치기</p><div class="row2" style="margin-bottom:10px"><label class="field" style="margin:0"><span>선수</span><select id="aN">${[...S.players].sort((a,b)=>a.n-b.n).map(p=>`<option value="${p.n}">${p.n} ${esc(p.name)}</option>`).join('')}</select></label><label class="field" style="margin:0"><span>득점</span><input id="aG" inputmode="numeric" placeholder="0이면 삭제"></label></div><button class="btn ghost" data-act="admin-goal">반영하기</button>`;
+  if(admin)act+=`<p class="sec" style="margin-top:20px">관리자 기록 수정</p><div class="row2" style="margin-bottom:10px"><label class="field" style="margin:0"><span>선수</span><select id="aN">${[...S.players].sort((a,b)=>a.n-b.n).map(p=>`<option value="${p.n}">${p.n} ${esc(p.name)}</option>`).join('')}</select></label><label class="field" style="margin:0"><span>득점</span><input id="aG" inputmode="numeric" placeholder="0이면 삭제"></label></div><button class="btn ghost" data-act="admin-goal">반영하기</button>`;
   openSheet(`<div class="mhead"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="sub">${esc(fmt(m.date))}</span>${chip(m)}</div><h1>vs ${esc(m.opp)}</h1><span class="sub">${esc(m.place)}</span></div>
   ${st!=='soon'?`<div class="mtot"><span class="lbl">우리 팀 득점</span><b>${matchGoals(id)}골</b></div>${sc.length?`<ul class="scorers">${sc.map(x=>`<li><span class="av">${x.p.n}</span><span class="nm">${esc(x.p.name)}</span><span class="balls">${'●'.repeat(Math.min(x.g,6))}</span><span class="g">${x.g}골</span></li>`).join('')}</ul>`:'<p class="empty" style="padding-top:0">아직 아무도 기록하지 않았어요</p>'}`:''}${act}`);
 }
@@ -286,8 +278,8 @@ function sheetMatch(id){
 /* ---------- 마이 ---------- */
 function vMy(){
   if(me==null||!player(me)){me=null;pin=null;keep();
-    return `<header class="top"><div><p class="kick">마이</p><h1>등번호로<br>로그인해 주세요</h1></div></header>
-    <form class="card" id="loginF"><label class="field"><span>등번호</span><input id="lN" inputmode="numeric" autocomplete="username" placeholder="예: 7"></label>
+    return `<header class="top"><div><p class="kick">마이</p><h1>이름으로<br>로그인해 주세요</h1></div></header>
+    <form class="card" id="loginF"><label class="field"><span>이름</span><input id="lN" autocomplete="username" placeholder="예: 김민준"></label>
     <label class="field"><span>비밀번호 4자리</span><input id="lP" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••"></label>
     <p class="err" id="lE"></p><button class="btn">로그인</button></form>
     <p class="sample">비밀번호를 모르면 관리자에게 초기화를 요청하세요</p>
@@ -310,12 +302,12 @@ function vAdmin(){
   const cnt=id=>Object.keys(S.goals).filter(k=>k.split(':')[0]===id).length;
   let panel='';
   if(adminSeg==='m')panel=`<button class="btn ghost" data-act="mform" style="margin-bottom:12px">+ 새 경기 만들기</button>
-    <section class="card" style="padding:4px 20px">${ms.map(m=>{const x=dt(m.date);return `<div class="admin-row"><button class="grow" data-act="match" data-id="${esc(m.id)}" style="text-align:left;display:flex;gap:14px;align-items:center;padding:0"><span class="date"><b>${pad(x.m)}.${pad(x.d)}</b><span>${x.w}요일</span></span><span style="min-width:0"><span class="vs" style="display:block"><small>vs</small> ${esc(m.opp)}</span><span class="place" style="display:block">${status(m)==='soon'?esc(m.place):`${cnt(m.id)}명 기록 · ${matchGoals(m.id)}골`}</span></span></button>${chip(m)}
+    <section class="card" style="padding:4px 20px">${ms.map(m=>{const x=dt(m.date);return `<div class="admin-row"><button class="grow" data-act="match" data-id="${esc(m.id)}" style="text-align:left;display:flex;gap:14px;align-items:center;padding:0"><span class="date"><b>${pad(x.m)}.${pad(x.d)}</b><span>${x.w}요일</span></span><span style="min-width:0"><span class="vs" style="display:block"><small>vs</small> ${esc(m.opp)}</span><span class="place" style="display:block">${status(m)==='soon'?esc(m.place):`${cnt(m.id)}명이 ${matchGoals(m.id)}골 기록`}</span></span></button>${chip(m)}
       <div class="acts" style="width:100%;justify-content:flex-end"><button class="btn sm ghost" data-act="toggle" data-id="${esc(m.id)}">${m.locked?'다시 열기':'마감'}</button><button class="btn sm gray" data-act="mform" data-id="${esc(m.id)}">수정</button><button class="btn sm warn" data-act="delM" data-id="${esc(m.id)}">삭제</button></div></div>`}).join('')||'<p class="empty">경기가 없어요</p>'}</section>`;
   else if(adminSeg==='p')panel=`<button class="btn ghost" data-act="pform" style="margin-bottom:12px">+ 선수 등록</button>
     <section class="card" style="padding:4px 20px">${ps.map(p=>`<div class="admin-row"><span class="av">${p.n}</span><div class="grow" style="flex:1 1 0"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</div><div class="sub">시즌 ${p.g}골</div></div><div class="acts"><button class="btn sm gray" data-act="resetPin" data-n="${p.n}">비번 초기화</button><button class="btn sm warn" data-act="delP" data-n="${p.n}">삭제</button></div></div>`).join('')||'<p class="empty">등록된 선수가 없어요</p>'}</section>`;
   else panel=`<form class="card" id="apwF"><h2>관리자 비밀번호 변경</h2><label class="field"><span>지금 비밀번호</span><input id="w1" type="password"></label><label class="field"><span>새 비밀번호 (6자 이상)</span><input id="w2" type="password"></label><p class="err" id="wE"></p><button class="btn ghost">변경하기</button></form>
-    <section class="card"><h2>데이터</h2><p class="sub" style="margin:0 0 14px">경기·선수·득점 기록을 텍스트로 복사해요(비밀번호 제외). 시즌이 끝나면 메모장 등에 붙여 보관해 두세요.</p><button class="btn gray" data-act="backup">백업 복사</button></section>`;
+    <section class="card"><h2>데이터</h2><p class="sub" style="margin:0 0 14px">경기, 선수, 득점 기록을 텍스트로 복사해요(비밀번호 제외). 시즌이 끝나면 메모장 등에 붙여 보관해 두세요.</p><button class="btn gray" data-act="backup">백업 복사</button></section>`;
   return `<header class="top"><div><p class="kick">관리</p><h1>팀 관리</h1></div><button class="btn sm gray" data-act="admin-out">로그아웃</button></header>
   <section class="card stat3"><div><b>${S.players.length}</b><span>선수</span></div><div><b>${S.matches.length}</b><span>경기</span></div><div><b style="color:${pend.length?'var(--blue)':'inherit'}">${pend.length}</b><span>마감 대기</span></div></section>
   ${pend.map(m=>`<div class="live" style="cursor:default"><i class="dot"></i><span>${esc(m.opp)}전 기록이 열려 있어요</span><button class="btn sm" data-act="toggle" data-id="${esc(m.id)}">마감</button></div>`).join('')}
@@ -325,7 +317,7 @@ function vAdmin(){
 function sheetMForm(id){editId=id||null;const m=id?S.matches.find(x=>x.id===id):null;
   openSheet(`<h1 style="font-size:22px;margin-bottom:16px">${m?'경기 수정':'새 경기 만들기'}</h1><form id="newM"><label class="field"><span>날짜</span><input id="nD" type="date" value="${esc(m?m.date:today())}"></label>
   <label class="field"><span>상대팀</span><input id="nO" value="${esc(m?.opp||'')}" placeholder="예: 마포 시티"></label><label class="field"><span>장소</span><input id="nP" value="${esc(m?.place||'')}" placeholder="예: 난지 한강공원 축구장"></label><button class="btn">${m?'저장하기':'경기 추가'}</button></form>`)}
-function sheetPForm(){openSheet(`<h1 style="font-size:22px;margin-bottom:16px">선수 등록</h1><form id="newP"><div class="row2"><label class="field"><span>등번호</span><input id="pN" inputmode="numeric"></label><label class="field"><span>이름</span><input id="pM"></label></div>
+function sheetPForm(){openSheet(`<h1 style="font-size:22px;margin-bottom:16px">선수 등록</h1><form id="newP"><div class="row2"><label class="field"><span>등번호</span><input id="pN" inputmode="numeric"></label><label class="field"><span>이름 (로그인 아이디)</span><input id="pM"></label></div>
   <label class="field"><span>초기 비밀번호 4자리</span><input id="pP" inputmode="numeric" maxlength="4" value="0000"></label><p class="err" id="pE"></p><button class="btn">선수 추가</button></form>`)}
 
 /* ---------- 라우팅 ---------- */
@@ -373,8 +365,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target.id;
-  if(f==='loginF')run(async()=>{const n=+$('lN').value,p=$('lP').value;
-    if($('lN').value===''||!/^\d{4}$/.test(p)){$('lE').textContent='등번호와 비밀번호 4자리를 입력해 주세요';return}
+  if(f==='loginF')run(async()=>{const nm=norm($('lN').value),p=$('lP').value;
+    if(!nm||!/^\d{4}$/.test(p)){$('lE').textContent='이름과 비밀번호 4자리를 입력해 주세요';return}
+    const hit=S.players.filter(x=>norm(x.name)===nm);
+    if(!hit.length){$('lE').textContent='이름 또는 비밀번호가 맞지 않아요';return}
+    if(hit.length>1){$('lE').textContent='같은 이름이 두 명 있어요. 관리자에게 이름을 구분해 달라고 해 주세요';return}
+    const n=hit[0].n;
     try{const r=await rpc('player_login',{p_no:n,p_pin:p});me=n;pin=p;keep();toast(`${r.name} 님, 반가워요`)}
     catch(err){$('lE').textContent=errMsg(err);return}
     if(after){pend=after;after=null;go('matches')}else render()});
@@ -394,6 +390,7 @@ document.addEventListener('submit',e=>{
   else if(f==='newP')run(async()=>{const n=+$('pN').value,nm=$('pM').value.trim(),p=$('pP').value;
     if($('pN').value===''||!(n>=0&&n<100))return $('pE').textContent='등번호는 0~99 사이 숫자예요';
     if(player(n))return $('pE').textContent=`${n}번은 이미 ${player(n).name} 선수가 쓰고 있어요`;
+    if(S.players.some(x=>norm(x.name)===norm(nm)))return $('pE').textContent='같은 이름의 선수가 이미 있어요. 로그인 아이디로 쓰이니 구분되게 적어 주세요 (예: 김민준B)';
     if(!nm)return $('pE').textContent='이름을 입력해 주세요';if(!/^\d{4}$/.test(p))return $('pE').textContent='비밀번호는 숫자 4자리예요';
     try{await rpc('admin_add_player',{p_no:n,p_name:nm,p_pin:p})}catch(err){$('pE').textContent=errMsg(err);return}
     closeSheet();await reload();toast(`${nm} 선수를 등록했어요`);render()});
@@ -409,7 +406,7 @@ addEventListener('hashchange',()=>{closeSheet();render();scrollTo(0,0);if(pend){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')bg()});
 
 async function boot(){
-  if(!configured||!sb){$('view').innerHTML=`<header class="top"><div><p class="kick">설정 필요</p><h1>Supabase 연결 정보를<br>입력해 주세요</h1></div></header><section class="card"><p class="sub" style="margin:0">index.html 위쪽 <b>CONFIG</b>의 SUPABASE_URL과 SUPABASE_KEY를 내 프로젝트 값으로 바꾼 뒤 다시 올려 주세요.${configured&&!window.supabase?' (Supabase 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.)':''}</p></section>`;return}
+  if(!configured||!sb){$('view').innerHTML=`<header class="top"><div><p class="kick">설정 필요</p><h1>Supabase 연결 정보를<br>입력해 주세요</h1></div></header><section class="card"><p class="sub" style="margin:0">같은 폴더의 <b>config.js</b>에 SUPABASE_URL과 SUPABASE_KEY를 내 프로젝트 값으로 넣은 뒤 다시 올려 주세요.${configured&&!window.supabase?' (Supabase 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.)':''}</p></section>`;return}
   $('view').innerHTML=`<p class="empty" style="padding-top:40vh">불러오는 중…</p>`;
   try{await reload()}catch(e){loadErr=e;$('view').innerHTML=`<header class="top"><div><p class="kick">연결 오류</p><h1>기록을 불러오지 못했어요</h1></div></header><section class="card"><p class="sub" style="margin:0 0 16px">${esc(errMsg(e))}<br>오래 접속이 없으면 무료 서버가 잠들 수 있어요. 관리자에게 알려 주세요.</p><button class="btn" data-act="retry">다시 시도</button></section>`;return}
   try{const{data:{session}}=await sb.auth.getSession();if(session)admin=await isAdmin()}catch(e){}
